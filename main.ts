@@ -12,11 +12,16 @@ const botDir = process.env.MAKEFUN_BOT_DIR ?? here;
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? join(here, "out");
 
 const raw = readFileSync(join(botDir, "POSTS.json"), "utf8");
-const parsed: unknown = JSON.parse(raw);
+const document: unknown = JSON.parse(raw);
 
-if (!Array.isArray(parsed)) {
-  throw new Error("POSTS.json must be a JSON array of post addresses");
+if (
+  typeof document !== "object" ||
+  document === null ||
+  !Array.isArray((document as { posts?: unknown }).posts)
+) {
+  throw new Error('POSTS.json must look like {"posts": ["https://x.com/<handle>/status/<id>"]}');
 }
+const parsed = (document as { posts: unknown[] }).posts;
 if (parsed.length < 1 || parsed.length > 4) {
   throw new Error(`POSTS.json must name 1 to 4 posts, got ${parsed.length}`);
 }
@@ -41,6 +46,6 @@ for (const item of parsed) {
 }
 
 mkdirSync(outputDir, { recursive: true });
-const body = JSON.stringify(parsed, null, 2) + "\n";
+const body = JSON.stringify({ posts: parsed }, null, 2) + "\n";
 writeFileSync(join(outputDir, "POSTS.json"), body, { mode: 0o644 });
 console.log(`validated ${parsed.length} post address(es)`);
